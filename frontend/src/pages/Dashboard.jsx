@@ -346,11 +346,11 @@ export default function Dashboard() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-outline-variant/50 text-sm text-on-surface-variant">
-                  <th className="pb-3 font-medium">Transaction</th>
-                  <th className="pb-3 font-medium">Category</th>
-                  <th className="pb-3 font-medium">Date</th>
-                  <th className="pb-3 font-medium text-right">Amount</th>
+                <tr className="border-b border-outline-variant/50 text-xs md:text-sm text-on-surface-variant">
+                  <th className="pb-3 font-normal">Transaction</th>
+                  <th className="pb-3 font-normal">Category</th>
+                  <th className="pb-3 font normal">Date</th>
+                  <th className="pb-3 font-normal text-right">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -358,19 +358,19 @@ export default function Dashboard() {
                   <tr key={tx.id} className="border-b border-outline-variant/20 last:border-0 hover:bg-surface-dim/20 transition-colors">
                     <td className="py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold" style={{ backgroundColor: categoryColors[tx.category] || '#0f172a' }}>
+                        <div className="w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center text-white text-xs md:text-base font-bold" style={{ backgroundColor: categoryColors[tx.category] || '#0f172a' }}>
                           {tx.name ? tx.name.charAt(0).toUpperCase() : 'T'}
                         </div>
-                        <span className="font-medium text-primary">{tx.name}</span>
+                        <span className="font-normal text-xs md:text-base text-primary">{tx.name}</span>
                       </div>
                     </td>
                     <td className="py-4">
-                      <span className="px-3 py-1 rounded-full text-xs font-medium bg-surface-dim text-on-surface-variant">
+                      <span className="px-2.5 py-0.5 md:px-3 md:py-1 rounded-full text-[11px] md:text-xs font-medium bg-surface-dim text-on-surface-variant">
                         {tx.category}
                       </span>
                     </td>
-                    <td className="py-4 text-sm text-on-surface-variant">{formatDate(tx.date)}</td>
-                    <td className={`py-4 text-right font-medium ${Number(tx.amount) > 0 ? 'text-tertiary' : 'text-primary'}`}>
+                    <td className="py-4 text-xs md:text-sm text-on-surface-variant">{formatDate(tx.date)}</td>
+                    <td className={`py-4 text-right text-xs md:text-base font-medium ${Number(tx.amount) > 0 ? 'text-tertiary' : 'text-primary'}`}>
                       {Number(tx.amount) > 0 ? '+' : ''}₹{Math.abs(Number(tx.amount)).toFixed(2)}
                     </td>
                   </tr>
