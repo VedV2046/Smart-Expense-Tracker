@@ -227,9 +227,9 @@ export default function Dashboard() {
           <h1 className="text-3xl font-heading font-bold text-primary">Overview</h1>
           <p className="text-on-surface-variant mt-1">Here's your financial summary for {timeframe.toLowerCase()}.</p>
         </div>
-        <div className="flex gap-3 flex-wrap">
+        <div className="flex w-full md:w-auto flex-nowrap md:flex-wrap gap-1.5 md:gap-3">
           <select 
-            className="bg-surface border border-outline-variant rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-secondary"
+            className="bg-surface border border-outline-variant rounded-lg px-2 py-2 text-xs md:px-4 md:text-sm focus:outline-none focus:border-secondary"
             value={timeframe}
             onChange={(e) => setTimeframe(e.target.value)}
           >
@@ -239,16 +239,16 @@ export default function Dashboard() {
           </select>
           <button 
             onClick={handleResetData}
-            className="bg-surface border border-error/30 text-error px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-error/5 transition-colors"
+            className="bg-surface border border-error/30 text-error px-2.5 py-2 text-xs md:px-4 md:text-sm rounded-lg flex items-center gap-1.5 md:gap-2 whitespace-nowrap hover:bg-error/5 transition-colors"
           >
-            <Trash2 size={18} />
+            <Trash2 size={16} className="md:w-[18px] md:h-[18px]" />
             <span>Reset Data</span>
           </button>
           <button 
             onClick={() => setIsModalOpen(true)}
-            className="bg-error text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-error/90 transition-colors"
+            className="bg-error text-white px-2.5 py-2 text-xs md:px-4 md:text-sm rounded-lg flex items-center gap-1.5 md:gap-2 whitespace-nowrap hover:bg-error/90 transition-colors"
           >
-            <Plus size={18} />
+            <Plus size={16} className="md:w-[18px] md:h-[18px]" />
             <span>Add Expense</span>
           </button>
         </div>
@@ -268,14 +268,14 @@ export default function Dashboard() {
           amount={`₹${summary.income.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} 
           trend="" 
           isPositive={true}
-          icon={<ArrowUpRight className="text-tertiary" />}
+          icon={<ArrowDownRight className="text-tertiary" />}
         />
         <SummaryCard 
           title="Expenses" 
           amount={`₹${summary.expenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} 
           trend="" 
           isPositive={false}
-          icon={<ArrowDownRight className="text-error" />}
+          icon={<ArrowUpRight className="text-error" />}
         />
         <SummaryCard 
           title="Total Savings" 
@@ -289,8 +289,8 @@ export default function Dashboard() {
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Cash Flow Chart */}
-        <div className="lg:col-span-2 bg-surface p-6 rounded-2xl shadow-level-1 border border-outline-variant/30">
-          <div className="flex justify-between items-center mb-6">
+        <div className="lg:col-span-2 bg-surface p-6 rounded-2xl shadow-level-1 border border-outline-variant/30 text-center md:text-left">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-2 md:gap-0 mb-6">
             <h2 className="text-xl font-heading font-semibold text-primary">Cash Flow</h2>
             <div className="flex items-center gap-4 text-sm">
               <div className="flex items-center gap-2">
@@ -399,8 +399,8 @@ export default function Dashboard() {
 
 function SummaryCard({ title, amount, trend, isPositive, icon }) {
   return (
-    <div className="bg-surface p-6 rounded-2xl shadow-level-1 border border-outline-variant/30">
-      <div className="flex justify-between items-start mb-4">
+    <div className="bg-surface p-6 rounded-2xl shadow-level-1 border border-outline-variant/30 text-center md:text-left">
+      <div className="flex justify-center md:justify-between items-start mb-4 ">
         <div className="p-3 rounded-xl bg-surface-dim/50">
           {icon}
         </div>
