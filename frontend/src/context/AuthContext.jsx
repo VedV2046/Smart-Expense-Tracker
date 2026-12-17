@@ -61,8 +61,8 @@ export function AuthProvider({ children }) {
           const storage = localStorage.getItem('token') ? localStorage : sessionStorage;
           storage.setItem('user', JSON.stringify(response.data));
         } catch (err) {
-          console.error("Token verification failed, logging out:", err);
-          if(err.response?.status === 401 || err.response?.status === 403) {
+          console.error("Token verification failed:", err);
+          if (err.response?.status === 401 || err.response?.status === 403) {
             logout();
           }
         }
