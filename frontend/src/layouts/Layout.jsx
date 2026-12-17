@@ -93,12 +93,22 @@ export default function Layout() {
                 );
               })}
             </nav>
+            <button
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                handleLogout();
+              }}
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-error hover:bg-error/10 transition-colors"
+            >
+              <LogOut size={20} />
+              <span>Logout</span>
+            </button>
           </aside>
         </div>
       )}
 
       {/* Sidebar */}
-      <aside className="w-64 bg-surface border-r border-outline-variant/30 flex flex-col hidden md:flex">
+      <aside className="w-64 bg-surface border-r border-outline-variant/30 flex-col hidden md:flex">
         <div className="p-6 flex items-center gap-3">
           <div className="bg-primary text-white p-2 rounded-lg">
             <Wallet size={24} />
