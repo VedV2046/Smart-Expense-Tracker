@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import '../styles/dark-theme.css';
 import lightModeIcon from '../assets/light-mode.svg';
 import darkModeIcon from '../assets/dark-mode.svg';
+import {Menu, X } from 'lucide-react';
 
 export default function Layout() {
   const location = useLocation();
@@ -45,8 +46,57 @@ export default function Layout() {
     setIsToggled(prev => !prev);
   };
 
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   return (
     <div className="flex h-screen bg-background font-sans text-on-surface">
+
+      {/* Mobile Top Bar */}
+      <header className="md:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-surface border-b border-outline-variant/30 px-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="bg-primary text-white p-1.5 rounded-lg">
+            <Wallet size={20} />
+          </div>
+          <span className="font-heading font-bold text-lg text-primary">FinTrack</span>
+        </div>
+        <button
+          onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+          className="p-2 rounded-lg text-primary hover:bg-surface-dim/50"
+          aria-label="Toggle menu"
+        >
+          {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
+      </header>
+
+      {/* Mobile Drawer */}
+      {isMobileMenuOpen && (
+        <div className="md:hidden fixed inset-0 z-30 bg-black/40" onClick={() => setIsMobileMenuOpen(false)}>
+          <aside
+            className="w-64 h-full bg-surface border-r border-outline-variant/30 pt-16 px-4 py-6 flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <nav className="flex-1 space-y-2">
+              {navItems.map((item) => {
+                const isActive = location.pathname === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                      isActive ? 'bg-primary text-white' : 'text-on-surface-variant hover:bg-surface-dim/50'
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.name}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </aside>
+        </div>
+      )}
+
       {/* Sidebar */}
       <aside className="w-64 bg-surface border-r border-outline-variant/30 flex flex-col hidden md:flex">
         <div className="p-6 flex items-center gap-3">

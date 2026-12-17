@@ -233,27 +233,27 @@ export default function Transactions() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <div className="flex gap-3 w-full md:w-auto">
-          <select 
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="flex-1 md:flex-none bg-surface border border-outline-variant/50 rounded-lg px-4 py-2 text-sm focus:outline-none"
-          >
-            <option>All Months</option>
-            {uniqueMonths.map(m => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
-          <select 
-            value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value)}
-            className="flex-1 md:flex-none bg-surface border border-outline-variant/50 rounded-lg px-4 py-2 text-sm focus:outline-none"
-          >
-            <option>All Types</option>
-            <option>Income</option>
-            <option>Expenses</option>
-          </select>
-          <select 
+      <div className="flex gap-2 md:gap-3 w-full md:w-auto">
+        <select 
+          value={selectedMonth}
+          onChange={(e) => setSelectedMonth(e.target.value)}
+          className="flex-1 min-w-0 md:flex-none bg-surface border border-outline-variant/50 rounded-lg px-2.5 md:px-4 py-2 text-xs md:text-sm focus:outline-none"
+        >
+          <option>All Months</option>
+          {uniqueMonths.map(m => (
+            <option key={m} value={m}>{m}</option>
+          ))}
+        </select>
+        <select 
+          value={selectedType}
+          onChange={(e) => setSelectedType(e.target.value)}
+          className="flex-1 min-w-0 md:flex-none bg-surface border border-outline-variant/50 rounded-lg px-2.5 md:px-4 py-2 text-xs md:text-sm focus:outline-none"
+        >
+          <option>All Types</option>
+          <option>Income</option>
+          <option>Expenses</option>
+        </select>
+         <select 
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="flex-1 md:flex-none bg-surface border border-outline-variant/50 rounded-lg px-4 py-2 text-sm focus:outline-none"
@@ -268,17 +268,72 @@ export default function Transactions() {
 
       {/* Transactions List */}
       <div className="bg-surface rounded-2xl shadow-level-1 border border-outline-variant/30 overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Card View (no horizontal scroll) */}
+        <div className="md:hidden divide-y divide-outline-variant/30">
+          {sortedGroupKeys.map(monthYear => {
+            const txs = groupedTransactions[monthYear];
+            const totals = getGroupTotals(txs);
+            return (
+              <div key={monthYear}>
+                <div className="bg-surface-dim/40 px-4 py-3 flex flex-col gap-1 border-b border-outline-variant/30">
+                  <span className="font-bold text-sm text-primary">{monthYear}</span>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-on-surface-variant font-medium">
+                    <span>Income: <span className="text-tertiary font-bold">+₹{totals.income.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span>
+                    <span>Expenses: <span className="text-error font-bold">-₹{totals.expenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span>
+                  </div>
+                </div>
+                <div className="divide-y divide-outline-variant/20">
+                  {txs.map((tx) => {
+                    const isIncome = Number(tx.amount) > 0;
+                    return (
+                      <div key={tx.id} className="p-4 flex flex-col gap-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-medium text-sm text-primary">{tx.name}</span>
+                          <span className={`font-medium text-sm whitespace-nowrap ${isIncome ? 'text-tertiary' : 'text-primary'}`}>
+                            {isIncome ? '+' : ''}₹{Math.abs(Number(tx.amount)).toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-surface-dim text-on-surface-variant truncate">
+                              {tx.category}
+                            </span>
+                            <span className="text-on-surface-variant whitespace-nowrap">{formatDate(tx.date)}</span>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <button
+                              onClick={() => handleOpenEdit(tx)}
+                              className="text-secondary hover:underline font-medium"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleDelete(tx.id)}
+                              className="text-error hover:underline font-medium"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          {filteredTransactions.length === 0 && (
+            <div className="py-12 px-4 text-center text-sm text-on-surface-variant font-medium">
+              No transactions found.
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
-              <tr className="bg-surface-dim/20 border-b border-outline-variant/50 text-xs text-on-surface-variant uppercase tracking-wider">
-                <th className="py-4 px-6 font-semibold">Description</th>
-                <th className="py-4 px-6 font-semibold">Category</th>
-                <th className="py-4 px-6 font-semibold">Type</th>
-                <th className="py-4 px-6 font-semibold">Date</th>
-                <th className="py-4 px-6 font-semibold text-right">Amount</th>
-                <th className="py-4 px-6 font-semibold text-center">Action</th>
-              </tr>
+              
             </thead>
             <tbody className="text-sm">
               {sortedGroupKeys.map(monthYear => {
@@ -297,6 +352,15 @@ export default function Transactions() {
                       </td>
                     </tr>
                     
+                    <tr className="bg-surface-dim/20 border-b border-outline-variant/50 text-xs text-on-surface-variant uppercase tracking-wider">
+                      <th className="py-4 px-6 font-semibold">Description</th>
+                      <th className="py-4 px-6 font-semibold">Category</th>
+                      <th className="py-4 px-6 font-semibold">Type</th>
+                      <th className="py-4 px-6 font-semibold">Date</th>
+                      <th className="py-4 px-6 font-semibold text-right">Amount</th>
+                      <th className="py-4 px-6 font-semibold text-center">Action</th>
+                    </tr>
+
                     {txs.map((tx) => {
                       const isIncome = Number(tx.amount) > 0;
                       return (
