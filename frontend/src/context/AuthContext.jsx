@@ -62,7 +62,9 @@ export function AuthProvider({ children }) {
           storage.setItem('user', JSON.stringify(response.data));
         } catch (err) {
           console.error("Token verification failed, logging out:", err);
-          logout();
+          if(err.response?.status === 401 || err.response?.status === 403) {
+            logout();
+          }
         }
       }
       setLoading(false);
@@ -73,7 +75,7 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password, rememberMe = false) => {
     try {
-      const res = await axios.post('/api/auth/login', { email, password });
+      const res = await axios.post('/api/auth/login', { email, password, rememberMe });
       const { user, token } = res.data;
       const storage = rememberMe ? localStorage : sessionStorage;
       storage.setItem('token', token);
