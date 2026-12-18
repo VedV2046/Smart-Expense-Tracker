@@ -63,6 +63,41 @@ export default function Insights() {
     .map(([category, amount]) => ({ category, amount }))
     .sort((a, b) => b.amount - a.amount);
 
+  // Last month's transactions (handles January → December rollover)
+  const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonthTransactions = allTransactions.filter(tx => {
+    const d = new Date(tx.date);
+    return d.getMonth() === lastMonthDate.getMonth() &&
+          d.getFullYear() === lastMonthDate.getFullYear();
+  });
+
+  const lastMonthName = lastMonthDate.toLocaleString('default', { month: 'long' });
+
+  const sumExpenses = (list) => {
+    const byCat = {};
+    list.filter(t => Number(t.amount) < 0).forEach(tx => {
+      const cat = tx.category || 'Other';
+      byCat[cat] = (byCat[cat] || 0) + Math.abs(Number(tx.amount));
+    });
+    return byCat;
+  };
+
+  const lastMonthByCat = sumExpenses(lastMonthTransactions);
+  const lastMonthTotal = Object.values(lastMonthByCat).reduce((a, b) => a + b, 0);
+
+  const allCats = [...new Set([...Object.keys(categoryExpenses), ...Object.keys(lastMonthByCat)])];
+
+  const comparison = allCats
+    .map(category => {
+      const current = categoryExpenses[category] || 0;
+      const previous = lastMonthByCat[category] || 0;
+      const change = previous > 0 ? Math.round(((current - previous) / previous) * 100) : null;
+      return { category, current, previous, change };
+    })
+    .sort((a, b) => b.current - a.current);
+
+  const totalChange = lastMonthTotal > 0 ? Math.round(((totalExpenses - lastMonthTotal) / lastMonthTotal) * 100): null;
+
   // Dynamic smart analysis list
   const getSmartAnalysis = () => {
     const insights = [];
@@ -119,41 +154,6 @@ export default function Insights() {
       });
     }
 
-    // Last month's transactions (handles January → December rollover)
-    const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastMonthTransactions = allTransactions.filter(tx => {
-      const d = new Date(tx.date);
-      return d.getMonth() === lastMonthDate.getMonth() &&
-            d.getFullYear() === lastMonthDate.getFullYear();
-    });
-
-    const lastMonthName = lastMonthDate.toLocaleString('default', { month: 'long' });
-
-    const sumExpenses = (list) => {
-      const byCat = {};
-      list.filter(t => Number(t.amount) < 0).forEach(tx => {
-        const cat = tx.category || 'Other';
-        byCat[cat] = (byCat[cat] || 0) + Math.abs(Number(tx.amount));
-      });
-      return byCat;
-    };
-
-    const lastMonthByCat = sumExpenses(lastMonthTransactions);
-    const lastMonthTotal = Object.values(lastMonthByCat).reduce((a, b) => a + b, 0);
-
-    const allCats = [...new Set([...Object.keys(categoryExpenses), ...Object.keys(lastMonthByCat)])];
-
-    const comparison = allCats
-      .map(category => {
-        const current = categoryExpenses[category] || 0;
-        const previous = lastMonthByCat[category] || 0;
-        const change = previous > 0 ? Math.round(((current - previous) / previous) * 100) : null;
-        return { category, current, previous, change };
-      })
-      .sort((a, b) => b.current - a.current);
-
-    const totalChange = lastMonthTotal > 0 ? Math.round(((totalExpenses - lastMonthTotal) / lastMonthTotal) * 100): null;
-
     // Subscriptions count insight
     const subscriptionsCount = currentMonthTransactions.filter(t => t.category === 'Entertainment').length;
     if (subscriptionsCount >= 3) {
@@ -178,16 +178,6 @@ export default function Insights() {
   };
 
   const smartAnalysisList = getSmartAnalysis();
-  const lastMonthDate = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
-  const lastMonthName = lastMonthDate.toLocaleString('default', { month: 'long' });
-  const lastMonthTotal = allTransactions
-    .filter(tx => {
-      const d = new Date(tx.date);
-      return Number(tx.amount) < 0 && d.getMonth() === lastMonthDate.getMonth() && d.getFullYear() === lastMonthDate.getFullYear();
-    })
-    .reduce((sum, tx) => sum + Math.abs(Number(tx.amount)), 0);
-  const totalChange = lastMonthTotal > 0 ? Math.round(((totalExpenses - lastMonthTotal) / lastMonthTotal) * 100) : null;
-
   return (
     <div className="space-y-6">
       {/* Header */}
