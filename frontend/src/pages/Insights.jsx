@@ -5,21 +5,14 @@ import { Brain, AlertCircle, TrendingUp, Sparkles } from 'lucide-react';
 export default function Insights() {
   const [allTransactions, setAllTransactions] = useState([]);
 
+  const [error, setError] = useState('');
+
   useEffect(() => {
     axios.get('/api/transactions')
       .then(res => setAllTransactions(res.data))
       .catch(err => {
         console.error("Error fetching transactions:", err);
-        // Fallback dummy data if DB is not connected
-        setAllTransactions([
-          { id: 1, name: 'Grocery Store', category: 'Food', amount: -120.50, date: new Date().toISOString() },
-          { id: 2, name: 'Salary', category: 'Income', amount: 4200.00, date: new Date().toISOString() },
-          { id: 3, name: 'Electric Bill', category: 'Utilities', amount: -85.00, date: new Date().toISOString() },
-          { id: 4, name: 'Netflix', category: 'Entertainment', amount: -15.99, date: new Date().toISOString() },
-          { id: 5, name: 'Gas Station', category: 'Travel', amount: -45.00, date: new Date().toISOString() },
-          { id: 6, name: 'Freelance Client', category: 'Income', amount: 800.00, date: new Date().toISOString() },
-          { id: 7, name: 'Restaurant', category: 'Food', amount: -65.30, date: new Date().toISOString() }
-        ]);
+        setError('Could not load your data. Please refresh.');
       });
   }, []);
 
@@ -38,8 +31,6 @@ export default function Insights() {
       .filter(t => Number(t.amount) < 0)
       .reduce((acc, curr) => acc + Number(curr.amount), 0)
   );
-
-  const currentSavings = totalIncome > totalExpenses ? totalIncome - totalExpenses : 0;
 
   // Predict End of Month
   const getProjectedEnd = () => {
@@ -71,64 +62,6 @@ export default function Insights() {
   const topCategories = Object.entries(categoryExpenses)
     .map(([category, amount]) => ({ category, amount }))
     .sort((a, b) => b.amount - a.amount);
-
-  // Dynamic budget recommendations
-  // Dynamic budget recommendations based on total income
-  const idealPercentages = {
-    Food: 0.15,
-    Bills: 0.35,
-    Utilities: 0.10,
-    Stationary: 0.05,
-    Travel: 0.10,
-    Entertainment: 0.05,
-    Other: 0.10
-  };
-
-  const budgetRecommendations = Object.keys(idealPercentages).map(category => {
-    const spent = categoryExpenses[category] || 0;
-    const limit = Math.round(totalIncome * idealPercentages[category]);
-    const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : (spent > 0 ? 100 : 0);
-    
-    let status = 'On Track';
-    let statusColor = 'text-tertiary';
-    let progressColor = 'bg-tertiary';
-    let advice = `Well within recommended limit (${idealPercentages[category] * 100}% of income).`;
-
-    if (limit === 0) {
-      if (spent > 0) {
-        status = 'Over Budget';
-        statusColor = 'text-error';
-        progressColor = 'bg-error';
-        advice = 'No income recorded to allocate budget.';
-      } else {
-        status = 'No Budget';
-        statusColor = 'text-on-surface-variant';
-        progressColor = 'bg-surface-dim';
-        advice = 'Log income to establish budget.';
-      }
-    } else if (pct >= 85) {
-      status = `Reduce by ₹${Math.round(spent - limit * 0.8).toLocaleString()}`;
-      statusColor = 'text-error';
-      progressColor = 'bg-error';
-      advice = 'Approaching or exceeding monthly cap limit!';
-    } else if (pct >= 60) {
-      status = 'Watch closely';
-      statusColor = 'text-secondary';
-      progressColor = 'bg-secondary';
-      advice = 'Consuming moderate portion of the cap.';
-    }
-
-    return {
-      category,
-      spent,
-      limit,
-      pct,
-      status,
-      statusColor,
-      progressColor,
-      advice
-    };
-  }).filter(b => b.spent > 0 || b.limit > 0);
 
   // Dynamic smart analysis list
   const getSmartAnalysis = () => {
@@ -186,6 +119,41 @@ export default function Insights() {
       });
     }
 
+    // Last month's transactions (handles January → December rollover)
+    const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lastMonthTransactions = allTransactions.filter(tx => {
+      const d = new Date(tx.date);
+      return d.getMonth() === lastMonthDate.getMonth() &&
+            d.getFullYear() === lastMonthDate.getFullYear();
+    });
+
+    const lastMonthName = lastMonthDate.toLocaleString('default', { month: 'long' });
+
+    const sumExpenses = (list) => {
+      const byCat = {};
+      list.filter(t => Number(t.amount) < 0).forEach(tx => {
+        const cat = tx.category || 'Other';
+        byCat[cat] = (byCat[cat] || 0) + Math.abs(Number(tx.amount));
+      });
+      return byCat;
+    };
+
+    const lastMonthByCat = sumExpenses(lastMonthTransactions);
+    const lastMonthTotal = Object.values(lastMonthByCat).reduce((a, b) => a + b, 0);
+
+    const allCats = [...new Set([...Object.keys(categoryExpenses), ...Object.keys(lastMonthByCat)])];
+
+    const comparison = allCats
+      .map(category => {
+        const current = categoryExpenses[category] || 0;
+        const previous = lastMonthByCat[category] || 0;
+        const change = previous > 0 ? Math.round(((current - previous) / previous) * 100) : null;
+        return { category, current, previous, change };
+      })
+      .sort((a, b) => b.current - a.current);
+
+    const totalChange = lastMonthTotal > 0 ? Math.round(((totalExpenses - lastMonthTotal) / lastMonthTotal) * 100): null;
+
     // Subscriptions count insight
     const subscriptionsCount = currentMonthTransactions.filter(t => t.category === 'Entertainment').length;
     if (subscriptionsCount >= 3) {
@@ -210,20 +178,70 @@ export default function Insights() {
   };
 
   const smartAnalysisList = getSmartAnalysis();
+  const lastMonthDate = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
+  const lastMonthName = lastMonthDate.toLocaleString('default', { month: 'long' });
+  const lastMonthTotal = allTransactions
+    .filter(tx => {
+      const d = new Date(tx.date);
+      return Number(tx.amount) < 0 && d.getMonth() === lastMonthDate.getMonth() && d.getFullYear() === lastMonthDate.getFullYear();
+    })
+    .reduce((sum, tx) => sum + Math.abs(Number(tx.amount)), 0);
+  const totalChange = lastMonthTotal > 0 ? Math.round(((totalExpenses - lastMonthTotal) / lastMonthTotal) * 100) : null;
 
   return (
     <div className="space-y-6">
       {/* Header */}
+      {error && (<p className="text-error text-sm">{error}</p>)}
       <div>
         <h1 className="text-3xl font-heading font-bold text-primary">Financial Insights</h1>
-        <p className="text-on-surface-variant mt-1">AI-powered analysis of your spending habits.</p>
+        <p className="text-on-surface-variant mt-1">Smart analysis of your spending habits.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Main Insights Panel */}
         <div className="lg:col-span-2 space-y-6">
-          
+          <div className="bg-surface p-6 rounded-2xl shadow-level-1 border border-outline-variant/30">
+            <h2 className="text-xl font-heading font-semibold text-primary mb-1">
+              This Month vs {lastMonthName}
+            </h2>
+
+            {lastMonthTotal === 0 ? (
+              <p className="text-sm text-on-surface-variant py-4">
+                No expenses recorded last month yet, so there's nothing to compare.
+              </p>
+            ) : (
+              <>
+                <p className="text-sm text-on-surface-variant mb-5">
+                  Total spent: ₹{totalExpenses.toLocaleString()} vs ₹{lastMonthTotal.toLocaleString()}
+                  {totalChange !== null && (
+                    <span className={`ml-2 font-semibold ${totalChange > 0 ? 'text-error' : 'text-tertiary'}`}>
+                      {totalChange > 0 ? '▲' : '▼'} {Math.abs(totalChange)}%
+                    </span>
+                  )}
+                </p>
+
+                <div className="space-y-3">
+                  {comparison.map(({ category, current, previous, change }) => (
+                    <div key={category} className="flex items-center justify-between p-3 border border-outline-variant/30 rounded-xl">
+                      <div>
+                        <p className="font-semibold text-primary">{category}</p>
+                        <p className="text-xs text-on-surface-variant">
+                          ₹{current.toLocaleString()} vs ₹{previous.toLocaleString()}
+                        </p>
+                      </div>
+                      <span className={`text-sm font-semibold ${
+                        change === null ? 'text-on-surface-variant' :
+                        change > 0 ? 'text-error' : 'text-tertiary'
+                      }`}>
+                        {change === null ? 'New' : `${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
           <div className="bg-surface p-6 rounded-2xl shadow-level-1 border border-outline-variant/30 relative overflow-hidden">
             <div className="absolute top-0 right-0 p-8 opacity-5">
               <Brain size={120} />
@@ -245,30 +263,6 @@ export default function Insights() {
                 />
               ))}
             </div>
-          </div>
-
-          <div className="bg-surface p-6 rounded-2xl shadow-level-1 border border-outline-variant/30">
-             <h2 className="text-xl font-heading font-semibold text-primary mb-4">Budget Recommendations</h2>
-             <div className="space-y-4">
-                {budgetRecommendations.map((b) => (
-                  <div key={b.category} className="p-4 border border-outline-variant/30 rounded-xl">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="font-semibold text-primary">{b.category}</span>
-                      <span className={`${b.statusColor} font-medium text-sm`}>{b.status}</span>
-                    </div>
-                    <div className="w-full bg-surface-dim rounded-full h-2 mb-2">
-                      <div className={`${b.progressColor} h-2 rounded-full`} style={{ width: `${b.pct}%` }}></div>
-                    </div>
-                    <div className="flex justify-between text-xs text-on-surface-variant">
-                      <span>Spent ₹{b.spent.toLocaleString()} of ₹{b.limit.toLocaleString()}</span>
-                      <span>{b.advice}</span>
-                    </div>
-                  </div>
-                ))}
-                {budgetRecommendations.length === 0 && (
-                  <p className="text-sm text-on-surface-variant text-center py-6">No budget data available. Record some expenses first!</p>
-                )}
-             </div>
           </div>
         </div>
 
