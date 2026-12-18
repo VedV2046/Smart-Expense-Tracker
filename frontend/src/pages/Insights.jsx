@@ -7,6 +7,10 @@ export default function Insights() {
 
   const [error, setError] = useState('');
 
+  const [aiSummary, setAiSummary] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+
   useEffect(() => {
     axios.get('/api/transactions')
       .then(res => setAllTransactions(res.data))
@@ -177,7 +181,22 @@ export default function Insights() {
     return insights;
   };
 
+  const generateSummary = async () => {
+    setAiLoading(true);
+    setAiError('');
+    try {
+      const res = await axios.post('/api/insights/summary');
+      setAiSummary(res.data.summary);
+    } catch (err) {
+      console.error('AI summary error:', err);
+      setAiError('Could not generate the summary. Please try again in a moment.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   const smartAnalysisList = getSmartAnalysis();
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -230,6 +249,39 @@ export default function Insights() {
                   ))}
                 </div>
               </>
+            )}
+          </div>
+          <div className="bg-surface p-6 rounded-2xl shadow-level-1 border border-outline-variant/30">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-heading font-semibold text-primary flex items-center gap-2">
+                <Sparkles className="text-secondary" />
+                <span>AI Summary</span>
+              </h2>
+              <button
+                onClick={generateSummary}
+                disabled={aiLoading}
+                className="px-4 py-2 rounded-lg bg-secondary text-white text-sm font-medium disabled:opacity-60"
+              >
+                {aiLoading ? 'Generating...' : aiSummary ? 'Regenerate' : 'Generate'}
+              </button>
+            </div>
+
+            {aiError && <p className="text-error text-sm">{aiError}</p>}
+
+            {aiSummary && (
+              <p className="text-sm text-on-surface-variant leading-relaxed whitespace-pre-line">
+                {aiSummary}
+              </p>
+            )}
+
+            {!aiSummary && !aiLoading && !aiError && (
+              <p className="text-sm text-on-surface-variant">
+                Get a plain-English summary of this month compared to last month.
+              </p>
+            )}
+
+            {aiSummary && (
+              <p className="text-xs text-on-surface-variant mt-4">AI-generated, may be inaccurate.</p>
             )}
           </div>
           <div className="bg-surface p-6 rounded-2xl shadow-level-1 border border-outline-variant/30 relative overflow-hidden">

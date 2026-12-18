@@ -4,6 +4,8 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 require('dotenv').config();
 const db = require('./db');
+const {GoogleGenAI} = require('@google/genai');
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -214,6 +216,75 @@ app.delete('/api/transactions', authenticateToken, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error resetting database' });
+  }
+});
+
+// ==========================================
+// AI INSIGHTS
+// ==========================================
+app.post('/api/insights/summary', authenticateToken, async (req, res) => {
+  const user_id = req.user.userId;
+
+  try {
+    // All the math happens in SQL, not in the AI
+    const cats = await db.query(
+      `SELECT category,
+         COALESCE(SUM(CASE WHEN date >= date_trunc('month', CURRENT_DATE)
+                            AND date <  date_trunc('month', CURRENT_DATE) + interval '1 month'
+                           THEN -amount END), 0) AS this_month,
+         COALESCE(SUM(CASE WHEN date >= date_trunc('month', CURRENT_DATE) - interval '1 month'
+                            AND date <  date_trunc('month', CURRENT_DATE)
+                           THEN -amount END), 0) AS last_month
+       FROM transactions
+       WHERE user_id = $1 AND amount < 0
+       GROUP BY category`,
+      [user_id]
+    );
+
+    const inc = await db.query(
+      `SELECT COALESCE(SUM(amount), 0) AS income
+       FROM transactions
+       WHERE user_id = $1 AND amount > 0
+         AND date >= date_trunc('month', CURRENT_DATE)
+         AND date <  date_trunc('month', CURRENT_DATE) + interval '1 month'`,
+      [user_id]
+    );
+
+    const categories = cats.rows
+      .map(r => ({
+        category: r.category,
+        thisMonth: Number(r.this_month),
+        lastMonth: Number(r.last_month)
+      }))
+      .filter(c => c.thisMonth > 0 || c.lastMonth > 0);
+
+    if (categories.length === 0) {
+      return res.json({ summary: 'Not enough data yet. Add some expenses and try again.' });
+    }
+
+    const data = {
+      incomeThisMonth: Number(inc.rows[0].income),
+      totalThisMonth: categories.reduce((s, c) => s + c.thisMonth, 0),
+      totalLastMonth: categories.reduce((s, c) => s + c.lastMonth, 0),
+      categories
+    };
+
+    const response = await ai.models.generateContent({
+      model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+      contents: `Spending data (INR): ${JSON.stringify(data)}`,
+      config: {
+        systemInstruction:
+          'You are a friendly personal finance assistant for a student. ' +
+          'Use ONLY the numbers given. Do not calculate new totals or percentages yourself. ' +
+          'Write 3-4 short sentences comparing this month to last month, then 2 practical tips ' +
+          'as a short list. Use ₹ for amounts. Plain text only, no markdown headings.'
+      }
+    });
+
+    res.json({ summary: response.text });
+  } catch (err) {
+    console.error('AI summary error:', err);
+    res.status(500).json({ error: 'Could not generate summary right now.' });
   }
 });
 
